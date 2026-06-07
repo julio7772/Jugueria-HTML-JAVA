@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juguería Mary</title>
+
+    <link rel="stylesheet" href="estilos.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap"
+        rel="stylesheet">
+
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+
+<body>
+
+<div class="dashboard">
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+
+    <h2>Mary</h2>
+
+    <ul>
+
+        <li>
+            <a href="./principal.html">
+                <i class="fa-solid fa-house"></i>
+                Inicio
+            </a>
+        </li>
+
+        <li>
+            <a href="./inventario.html">
+                <i class="fa-solid fa-box"></i>
+                Inventario
+            </a>
+        </li>
+
+        <li>
+            <a href="./finanza.html">
+                <i class="fa-solid fa-dollar-sign"></i>
+                Finanzas
+            </a>
+        </li>
+
+        <li>
+            <a href="./reporte.html">
+                <i class="fa-solid fa-chart-line"></i>
+                Reportes
+            </a>
+        </li>
+
+    </ul>
+
+</div>
+
+    </div>
+
+    <!-- CONTENIDO -->
+    <div class="contenido">
+
+        <div class="header">
+
+            <h1>Juguería Mary</h1>
+
+            <p>Sistema de Gestión Integral</p>
+
+        </div>
+
+        <!-- TARJETAS -->
+        <div class="cards">
+
+            <div class="card">
+                <i class="fa-solid fa-box"></i>
+                <h3>Productos</h3>
+                <p id="cantidadProductos">0</p>
+            </div>
+
+            <div class="card">
+                <i class="fa-solid fa-money-bill"></i>
+                <h3>Ingresos</h3>
+                <p>S/ <span id="ingresos">0.00</span></p>
+            </div>
+
+        </div>
+
+        <!-- FORMULARIO -->
+        <div class="card-formulario">
+
+            <h2>Registrar Producto</h2>
+
+            <div class="formulario">
+
+                <input type="text"
+                    id="nombre"
+                    placeholder="Nombre del producto">
+
+                <input type="number"
+                    id="cantidad"
+                    placeholder="Cantidad">
+
+                <input type="number"
+                    id="precio"
+                    placeholder="Precio">
+
+                <button onclick="agregarProducto()">
+                    Agregar Producto
+                </button>
+
+            </div>
+
+        </div>
+
+        <!-- TABLA -->
+        <div class="card-tabla">
+
+            <h2>Productos Registrados</h2>
+
+            <table>
+
+                <thead>
+
+                    <tr>
+
+                        <th>Producto</th>
+                        <th>Cantidad</th>
+                        <th>Precio</th>
+                        <th>Estado</th>
+                        <th>Acción</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody id="tablaProductos">
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <footer>
+            Sistema desarrollado para la Juguería Mary © 2026
+        </footer>
+
+    </div>
+
+</div>
+
+<script>
+
+let productos = [];
+let ingresosTotales = 0;
+
+/* =========================
+CARGAR PRODUCTOS
+========================= */
+
+window.onload = function () {
+
+    cargarProductos();
+
+};
+
+/* =========================
+OBTENER PRODUCTOS
+========================= */
+
+function cargarProductos() {
+
+    fetch("http://localhost:3000/productos")
+
+    .then(res => res.json())
+
+    .then(data => {
+
+        productos = data;
+
+        mostrarProductos();
+
+        calcularIngresos();
+
+    })
+
+    .catch(err => console.log(err));
+
+}
+
+/* =========================
+AGREGAR PRODUCTO
+========================= */
+
+function agregarProducto() {
+
+    let nombre =
+        document.getElementById("nombre").value.trim();
+
+    let cantidad =
+        parseInt(document.getElementById("cantidad").value);
+
+    let precio =
+        parseFloat(document.getElementById("precio").value);
+
+    if (
+        nombre === "" ||
+        isNaN(cantidad) ||
+        isNaN(precio)
+    ) {
+
+        alert("Complete todos los campos");
+
+        return;
+    }
+
+    let estado = "";
+
+    if (cantidad === 0) {
+
+        estado = "Agotado";
+
+    } else if (cantidad <= 5) {
+
+        estado = "Stock Bajo";
+
+    } else {
+
+        estado = "Disponible";
+    }
+
+    fetch("http://localhost:3000/agregar-producto", {
+
+        method: "POST",
+
+        headers: {
+            "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify({
+
+            nombre,
+            cantidad,
+            precio,
+            estado
+
+        })
+
+    })
+
+    .then(res => res.json())
+
+    .then(data => {
+
+        limpiarCampos();
+
+        cargarProductos();
+
+    })
+
+    .catch(err => console.log(err));
+
+}
+
+/* =========================
+MOSTRAR PRODUCTOS
+========================= */
+
+function mostrarProductos() {
+
+    let tabla =
+        document.getElementById("tablaProductos");
+
+    tabla.innerHTML = "";
+
+    productos.forEach(p => {
+
+        tabla.innerHTML += `
+
+            <tr>
+
+                <td>${p.nombre}</td>
+
+                <td>${p.cantidad}</td>
+
+                <td>S/ ${p.precio}</td>
+
+                <td>${p.estado}</td>
+
+                <td>
+
+                    <button onclick="eliminarProducto(${p.id})">
+
+                        Eliminar
+
+                    </button>
+
+                </td>
+
+            </tr>
+
+        `;
+    });
+
+    document.getElementById("cantidadProductos")
+        .textContent = productos.length;
+}
+
+/* =========================
+INGRESOS
+========================= */
+
+function calcularIngresos() {
+
+    ingresosTotales = 0;
+
+    productos.forEach(p => {
+
+        ingresosTotales +=
+            Number(p.precio) * Number(p.cantidad);
+
+    });
+
+    document.getElementById("ingresos")
+        .textContent = ingresosTotales.toFixed(2);
+
+}
+
+/* =========================
+ELIMINAR
+========================= */
+
+function eliminarProducto(id) {
+
+    fetch(`http://localhost:3000/eliminar-producto/${id}`, {
+
+        method: "DELETE"
+
+    })
+
+    .then(res => res.json())
+
+    .then(() => {
+
+        cargarProductos();
+
+    })
+
+    .catch(err => console.log(err));
+
+}
+
+/* =========================
+LIMPIAR
+========================= */
+
+function limpiarCampos() {
+
+    document.getElementById("nombre").value = "";
+
+    document.getElementById("cantidad").value = "";
+
+    document.getElementById("precio").value = "";
+
+}
+
+</script>
+
+</body>
+
+</html>

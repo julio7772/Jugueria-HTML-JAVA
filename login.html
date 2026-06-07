@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Login | Juguería Mary</title>
+
+    <link rel="stylesheet" href="login.css">
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+</head>
+
+<body>
+
+    <div class="login-container">
+
+        <div class="login-card">
+
+            <div class="logo">
+
+                <i class="fa-solid fa-glass-water"></i>
+
+                <h1>Juguería Mary</h1>
+
+                <p>Sistema de Gestión Integral</p>
+
+            </div>
+
+            <div class="formulario">
+
+                <div class="input-group">
+
+                    <i class="fa-solid fa-user"></i>
+
+                    <input
+                        type="text"
+                        id="usuario"
+                        placeholder="Usuario">
+
+                </div>
+
+                <div class="input-group">
+
+                    <i class="fa-solid fa-lock"></i>
+
+                    <input
+                        type="password"
+                        id="password"
+                        placeholder="Contraseña">
+
+                </div>
+
+                <button onclick="login()">
+
+                    <i class="fa-solid fa-right-to-bracket"></i>
+
+                    Ingresar
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+<script>
+
+async function login(){
+
+    const usuario =
+        document.getElementById("usuario").value;
+
+    const password =
+        document.getElementById("password").value;
+
+    try{
+
+        const respuesta = await fetch("http://localhost:3000/login", {
+    method: "POST",
+    headers: {
+        "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+    usuario,
+    password
+})
+
+})
+.then(res => res.json())
+.then(data => {
+
+    if(data.ok){
+        window.location.href = "principal.html";
+    }else{
+        alert(data.mensaje);
+    }
+
+});
+
+    }catch(error){
+
+        alert("No se pudo conectar con el servidor");
+
+        console.log(error);
+
+    }
+}
+
+</script>
+
+</body>
+</html>

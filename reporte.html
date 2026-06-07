@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reportes | Juguería Mary</title>
+
+    <link rel="stylesheet" href="finanza.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- jsPDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <!-- AUTOTABLE -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+
+</head>
+
+<body>
+
+    <div class="dashboard">
+
+        <!-- SIDEBAR -->
+        <div class="sidebar">
+
+            <h2>Mary</h2>
+
+            <ul>
+
+                <li>
+                    <a href="principal.html">
+                        <i class="fa-solid fa-house"></i>
+                        Inicio
+                    </a>
+                </li>
+
+                <li>
+                    <a href="inventario.html">
+                        <i class="fa-solid fa-box"></i>
+                        Inventario
+                    </a>
+                </li>
+
+                <li>
+                    <a href="finanza.html">
+                        <i class="fa-solid fa-dollar-sign"></i>
+                        Finanzas
+                    </a>
+                </li>
+
+                <li class="activo">
+                    <a href="reporte.html">
+                        <i class="fa-solid fa-chart-line"></i>
+                        Reportes
+                    </a>
+                </li>
+
+            </ul>
+
+        </div>
+
+        <!-- CONTENIDO -->
+        <div class="contenido">
+
+            <!-- HEADER -->
+            <div class="header-reportes">
+
+                <div class="header-info">
+
+                    <h1>Reporte de Inventario</h1>
+
+                    <p>
+                        Descarga completa de todos los productos registrados
+                    </p>
+
+                </div>
+
+                <div class="header-botones">
+
+                    <button class="btn-pdf" onclick="descargarPDF()">
+
+                        <i class="fa-solid fa-file-pdf"></i>
+                        Descargar PDF
+
+                    </button>
+
+                </div>
+
+            </div>
+
+            <!-- TABLA -->
+            <div class="card-reportes">
+
+                <h2>Inventario Registrado</h2>
+
+                <div class="tabla-contenedor">
+
+                    <table>
+
+                        <thead>
+
+                            <tr>
+
+                                <th>ID</th>
+                                <th>Producto</th>
+                                <th>Categoría</th>
+                                <th>Cantidad</th>
+                                <th>Precio</th>
+                                <th>Estado</th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="tablaInventario">
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+
+        let inventario = [];
+
+        /* =========================
+        CARGAR INVENTARIO
+        ========================= */
+
+        window.onload = function () {
+
+            cargarInventario();
+
+        };
+
+        async function cargarInventario() {
+
+            try {
+
+                const respuesta =
+                    await fetch("http://localhost:3000/inventario");
+
+                inventario =
+                    await respuesta.json();
+
+                mostrarInventario();
+
+            } catch (error) {
+
+                console.log(error);
+
+            }
+
+        }
+
+        /* =========================
+        MOSTRAR INVENTARIO
+        ========================= */
+
+        function mostrarInventario() {
+
+            let tabla =
+                document.getElementById("tablaInventario");
+
+            tabla.innerHTML = "";
+
+            inventario.forEach(item => {
+
+                let claseEstado = "";
+
+                if (item.estado === "Disponible") {
+                    claseEstado = "disponible";
+                }
+                else if (item.estado === "Stock Bajo") {
+                    claseEstado = "bajo";
+                }
+                else {
+                    claseEstado = "agotado";
+                }
+
+                tabla.innerHTML += `
+
+                    <tr>
+
+                        <td>${item.id}</td>
+
+                        <td>${item.nombre}</td>
+
+                        <td>${item.categoria}</td>
+
+                        <td>${item.cantidad}</td>
+
+                        <td>S/ ${item.precio}</td>
+
+                        <td>
+                            <span class="${claseEstado}">
+                                ${item.estado}
+                            </span>
+                        </td>
+
+                    </tr>
+
+                `;
+            });
+
+        }
+
+        /* =========================
+        DESCARGAR PDF
+        ========================= */
+
+        function descargarPDF() {
+
+            const { jsPDF } = window.jspdf;
+
+            const doc = new jsPDF();
+
+            doc.setFontSize(22);
+
+            doc.text("Juguería Mary", 70, 20);
+
+            doc.setFontSize(14);
+
+            doc.text("Reporte General de Inventario", 55, 30);
+
+            let filas = [];
+
+            inventario.forEach(item => {
+
+                filas.push([
+                    item.id,
+                    item.nombre,
+                    item.categoria,
+                    item.cantidad,
+                    "S/ " + item.precio,
+                    item.estado
+                ]);
+
+            });
+
+            doc.autoTable({
+
+                head: [[
+                    "ID",
+                    "Producto",
+                    "Categoría",
+                    "Cantidad",
+                    "Precio",
+                    "Estado"
+                ]],
+
+                body: filas,
+
+                startY: 45,
+
+                styles: {
+                    halign: 'center'
+                },
+
+                headStyles: {
+                    fillColor: [255, 94, 98]
+                }
+
+            });
+
+            doc.save("Reporte_Inventario_JugueriaMary.pdf");
+
+        }
+
+    </script>
+
+</body>
+
+</html>

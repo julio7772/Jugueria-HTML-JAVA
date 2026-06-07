@@ -1,0 +1,329 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finanzas | Juguería Mary</title>
+
+    <link rel="stylesheet" href="finanza.css">
+
+    <link rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body>
+
+<div class="dashboard">
+
+    <!-- SIDEBAR -->
+
+    <div class="sidebar">
+
+        <h2>Mary</h2>
+
+        <ul>
+
+            <li>
+                <a href="./principal.html">
+                    <i class="fa-solid fa-house"></i>
+                    Inicio
+                </a>
+            </li>
+
+            <li>
+                <a href="./inventario.html">
+                    <i class="fa-solid fa-box"></i>
+                    Inventario
+                </a>
+            </li>
+
+            <li class="activo">
+                <a href="./finanza.html">
+                    <i class="fa-solid fa-dollar-sign"></i>
+                    Finanzas
+                </a>
+            </li>
+
+            <li>
+                <a href="./reporte.html">
+                    <i class="fa-solid fa-chart-line"></i>
+                    Reportes
+                </a>
+            </li>
+
+        </ul>
+
+    </div>
+
+    <!-- CONTENIDO -->
+
+    <div class="contenido">
+
+        <!-- HEADER -->
+
+        <div class="header-finanza">
+
+            <div class="header-info">
+
+                <h1>
+                    Reporte Financiero
+                </h1>
+
+                <p>
+                    Control de movimientos y ventas - Juguería Mary
+                </p>
+
+            </div>
+
+            <div class="header-boton-centro">
+
+    <button class="btn-pdf" onclick="generarPDF()">
+
+        <i class="fa-solid fa-file-pdf"></i>
+
+        Descargar Reporte PDF
+
+    </button>
+
+</div>
+
+        </div>
+
+        <!-- CARDS -->
+
+        <div class="cards">
+
+            <div class="card">
+
+                <i class="fa-solid fa-coins"></i>
+
+                <h3>Ingresos Totales</h3>
+
+                <p id="ingresosTotales">
+                    S/ 0.00
+                </p>
+
+            </div>
+
+            <div class="card">
+
+                <i class="fa-solid fa-cart-shopping"></i>
+
+                <h3>Total Ventas</h3>
+
+                <p id="totalVentas">
+                    0
+                </p>
+
+            </div>
+
+        </div>
+
+        <!-- TABLA -->
+
+        <div class="card-tabla">
+
+            <h2>
+                Movimientos Financieros
+            </h2>
+
+            <div class="tabla-contenedor">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+
+                            <th>Producto</th>
+                            <th>Cantidad</th>
+                            <th>Precio</th>
+                            <th>Total</th>
+                            <th>Estado</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody id="tablaReportes">
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+        <footer>
+
+            Sistema Financiero - Juguería Mary © 2026
+
+        </footer>
+
+    </div>
+
+</div>
+
+<script>
+
+let productos = [];
+
+window.onload = function(){
+    cargarProductos();
+}
+
+async function cargarProductos(){
+
+    try{
+
+        const respuesta =
+            await fetch("http://localhost:3000/productos");
+
+        const data =
+            await respuesta.json();
+
+        productos = data;
+
+        mostrarTabla();
+        calcularTotales();
+
+    }catch(error){
+
+        console.log(error);
+    }
+}
+
+function mostrarTabla(){
+
+    let tabla =
+        document.getElementById("tablaReportes");
+
+    tabla.innerHTML = "";
+
+    productos.forEach(producto => {
+
+        let total =
+            producto.cantidad * producto.precio;
+
+        tabla.innerHTML += `
+
+            <tr>
+
+                <td>${producto.nombre}</td>
+
+                <td>${producto.cantidad}</td>
+
+                <td>S/ ${producto.precio}</td>
+
+                <td>S/ ${total.toFixed(2)}</td>
+
+                <td>${producto.estado}</td>
+
+            </tr>
+
+        `;
+    });
+}
+
+function calcularTotales(){
+
+    let ingresos = 0;
+
+    productos.forEach(producto => {
+
+        ingresos +=
+            producto.cantidad * producto.precio;
+    });
+
+    document.getElementById("ingresosTotales")
+        .textContent = "S/ " + ingresos.toFixed(2);
+
+    document.getElementById("totalVentas")
+        .textContent = productos.length;
+}
+
+function generarPDF(){
+
+    const { jsPDF } = window.jspdf;
+
+    const doc = new jsPDF();
+
+    doc.setFontSize(22);
+
+    doc.text(
+        "Juguería Mary",
+        70,
+        20
+    );
+
+    doc.setFontSize(13);
+
+    doc.text(
+        "Reporte financiero de ventas",
+        58,
+        30
+    );
+
+    const filas = [];
+
+    productos.forEach(producto => {
+
+        let total =
+            producto.cantidad * producto.precio;
+
+        filas.push([
+            producto.nombre,
+            producto.cantidad,
+            "S/ " + producto.precio,
+            "S/ " + total.toFixed(2),
+            producto.estado
+        ]);
+    });
+
+    doc.autoTable({
+
+        head: [[
+            "Producto",
+            "Cantidad",
+            "Precio",
+            "Total",
+            "Estado"
+        ]],
+
+        body: filas,
+
+        startY: 40
+
+    });
+
+    let totalGeneral = 0;
+
+    productos.forEach(producto => {
+
+        totalGeneral +=
+            producto.cantidad * producto.precio;
+    });
+
+    doc.text(
+        "Ingresos Totales: S/ " +
+        totalGeneral.toFixed(2),
+        14,
+        doc.lastAutoTable.finalY + 15
+    );
+
+    doc.save(
+        "Finanzas_Jugueria_Mary.pdf"
+    );
+}
+
+</script>
+
+</body>
+</html>
+
+

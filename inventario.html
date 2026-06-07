@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Inventario | Juguería Mary</title>
+
+    <link rel="stylesheet" href="estilos.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+
+<body>
+
+    <div class="dashboard">
+
+        <!-- SIDEBAR -->
+        <div class="sidebar">
+
+            <h2>Mary</h2>
+
+            <ul>
+
+                <li>
+                    <a href="principal.html">
+                        <i class="fa-solid fa-house"></i>
+                        Inicio
+                    </a>
+                </li>
+
+                <li>
+                    <a href="inventario.html">
+                        <i class="fa-solid fa-box"></i>
+                        Inventario
+                    </a>
+                </li>
+
+                <li>
+                    <a href="finanza.html">
+                        <i class="fa-solid fa-dollar-sign"></i>
+                        Finanzas
+                    </a>
+                </li>
+
+                <li class="activo">
+                    <a href="reporte.html">
+                        <i class="fa-solid fa-chart-line"></i>
+                        Reportes
+                    </a>
+                </li>
+
+            </ul>
+
+        </div>
+
+        <!-- CONTENIDO -->
+        <div class="contenido">
+
+            <div class="header">
+                <h1>Control de Inventario</h1>
+                <p>Gestión de productos de la Juguería Mary</p>
+            </div>
+
+            <!-- TARJETAS -->
+            <div class="cards">
+
+                <div class="card">
+                    <i class="fa-solid fa-box"></i>
+                    <h3>Total Productos</h3>
+                    <p id="totalProductos">0</p>
+                </div>
+
+                <div class="card">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <h3>Stock Bajo</h3>
+                    <p id="stockBajo">0</p>
+                </div>
+
+                <div class="card">
+                    <i class="fa-solid fa-circle-xmark"></i>
+                    <h3>Agotados</h3>
+                    <p id="agotados">0</p>
+                </div>
+
+            </div>
+
+            <!-- BUSCADOR -->
+            <div class="buscador">
+                <input type="text" id="buscar" placeholder="Buscar producto..." onkeyup="buscarProducto()">
+            </div>
+
+            <!-- FORMULARIO -->
+            <div class="card-formulario">
+
+                <h2>Registrar Producto</h2>
+
+                <div class="formulario">
+
+                    <input type="text" id="nombre" placeholder="Nombre del producto">
+
+                    <select id="categoria">
+                        <option value="">Categoría</option>
+                        <option>Jugos</option>
+                        <option>Batidos</option>
+                        <option>Postres</option>
+                        <option>Frutas</option>
+                    </select>
+
+                    <input type="number" id="cantidad" placeholder="Cantidad">
+
+                    <input type="number" id="precio" placeholder="Precio">
+
+                    <button onclick="agregarInventario()">
+                        Agregar Producto
+                    </button>
+
+                </div>
+
+            </div>
+
+            <!-- TABLA -->
+            <div class="card-tabla">
+
+                <h2>Productos Registrados</h2>
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th>Categoría</th>
+                            <th>Stock</th>
+                            <th>Precio</th>
+                            <th>Estado</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="tablaProductos"></tbody>
+
+                </table>
+
+            </div>
+
+            <footer>
+                Sistema de Inventario - Juguería Mary © 2026
+            </footer>
+
+        </div>
+
+    </div>
+
+    <!-- =========================
+JAVASCRIPT
+    ========================== -->
+    <script>
+        
+let productos = [];
+
+/* =========================
+CARGAR AL INICIAR
+========================= */
+window.onload = function () {
+    cargarInventario();
+};
+
+
+/* =========================
+TRAER DESDE BD
+========================= */
+function cargarInventario() {
+
+    fetch("http://localhost:3000/inventario")
+        .then(res => res.json())
+        .then(data => {
+            productos = data;
+            mostrarProductos();
+        })
+        .catch(err => console.log(err));
+}
+
+
+/* =========================
+AGREGAR
+========================= */
+function agregarInventario() {
+
+    let nombre = document.getElementById("nombre").value.trim();
+    let categoria = document.getElementById("categoria").value;
+    let cantidad = parseInt(document.getElementById("cantidad").value);
+    let precio = parseFloat(document.getElementById("precio").value);
+
+    if (
+        nombre === "" ||
+        categoria === "" ||
+        isNaN(cantidad) ||
+        isNaN(precio)
+    ) {
+        alert("Complete todos los campos");
+        return;
+    }
+
+    let estado = "";
+
+    if (cantidad === 0) estado = "Agotado";
+    else if (cantidad <= 5) estado = "Stock Bajo";
+    else estado = "Disponible";
+
+    fetch("http://localhost:3000/agregar-inventario", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            nombre,
+            categoria,
+            cantidad,
+            precio,
+            estado
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        alert("Guardado correctamente");
+        limpiarCampos();
+        cargarInventario();
+    })
+    .catch(err => console.log(err));
+}
+
+
+/* =========================
+MOSTRAR TABLA
+========================= */
+function mostrarProductos() {
+
+    let tabla = document.getElementById("tablaProductos");
+    tabla.innerHTML = "";
+
+    let bajo = 0;
+    let agotados = 0;
+
+    productos.forEach(p => {
+
+        if (p.estado === "Stock Bajo") bajo++;
+        if (p.estado === "Agotado") agotados++;
+
+        let clase = "";
+
+        if (p.estado === "Disponible") clase = "disponible";
+        else if (p.estado === "Stock Bajo") clase = "bajo";
+        else clase = "agotado";
+
+        tabla.innerHTML += `
+            <tr>
+                <td>${p.nombre}</td>
+                <td>${p.categoria}</td>
+                <td>${p.cantidad}</td>
+                <td>S/ ${p.precio}</td>
+                <td><span class="${clase}">${p.estado}</span></td>
+                <td>
+                    <button onclick="eliminarProducto(${p.id})">
+                        Eliminar
+                    </button>
+                </td>
+            </tr>
+        `;
+    });
+
+    document.getElementById("totalProductos").textContent = productos.length;
+    document.getElementById("stockBajo").textContent = bajo;
+    document.getElementById("agotados").textContent = agotados;
+}
+
+
+/* =========================
+ELIMINAR
+========================= */
+function eliminarProducto(id) {
+
+    fetch(`http://localhost:3000/eliminar-inventario/${id}`, {
+        method: "DELETE"
+    })
+    .then(res => res.json())
+    .then(data => {
+        alert("Eliminado");
+        cargarInventario();
+    })
+    .catch(err => console.log(err));
+}
+
+
+/* =========================
+LIMPIAR CAMPOS
+========================= */
+function limpiarCampos() {
+    document.getElementById("nombre").value = "";
+    document.getElementById("categoria").value = "";
+    document.getElementById("cantidad").value = "";
+    document.getElementById("precio").value = "";
+}
+</script>
